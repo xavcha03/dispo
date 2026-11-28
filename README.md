@@ -21,9 +21,9 @@ You need a [TMDB API key](#getting-a-tmdb-key) and either Docker or Node.js 20+.
 ```bash
 git clone https://github.com/xavcha03/dispo.git
 cd dispo
-echo "YOUR_TMDB_V3_KEY" > tmdb.key   # ignored by Git
-cp .env.example .env                 # then adjust SEERR_URL if needed
-docker compose up -d                 # or: node server.js
+mkdir -p config && echo "YOUR_TMDB_V3_KEY" > config/tmdb.key   # ignored by Git
+cp .env.example .env                                           # then adjust SEERR_URL if needed
+docker compose up -d                                           # or: TMDB_KEY_FILE=config/tmdb.key node server.js
 ```
 
 Then open `http://localhost:8090`.
@@ -38,12 +38,15 @@ Then open `http://localhost:8090`.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `TMDB_KEY_FILE` | `./tmdb.key` | File containing the v3 API key. |
+| `TMDB_KEY_FILE` | `./tmdb.key` | File containing the v3 API key (Docker uses `/config/tmdb.key`). |
 | `TMDB_API_KEY` | (empty) | Alternative to `TMDB_KEY_FILE`. Takes precedence when set. |
 | `SEERR_URL` | `http://localhost:5055` | Address of your Seerr instance, for the "Request" links. |
 | `REGION` | `FR` | ISO 3166-1 country code: release dates and platforms. |
 | `PORT` | `8090` | Listening port of the server inside the container. |
 | `HOST_PORT` | `8090` | Port published on the host (Docker only). |
+| `CONFIG_DIR` | `./config` | Folder holding `tmdb.key` (Docker only). |
+| `DISPO_REF` | `latest` | `latest` follows the newest `vX.Y.Z` tag; or pin a tag such as `v0.1.0` (Docker only). |
+| `DISPO_CHECK_INTERVAL` | `86400` | Seconds between update checks in `latest` mode, `0` disables them (Docker only). |
 
 To change country, set for example `REGION=BE` or `REGION=CA`. The platforms shown then follow that country.
 
@@ -72,13 +75,19 @@ Error codes: `503` if the TMDB key is missing, `502` if TMDB is unreachable, `40
 
 - **Docker on Linux, macOS or Windows**: `docker compose up -d`.
 - **Synology NAS with Container Manager**: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- **Updates**: the Docker container fetches the newest release tag on start and checks daily. See [Updates](#updates).
 - **Without Docker**: `node server.js` with Node.js 20+.
+
+## Updates
+
+With Docker, the container runs the newest `vX.Y.Z` tag of this repository. It checks for a new tag once a day (`DISPO_CHECK_INTERVAL`). When one appears, it restarts itself on that version. To pin a version, set `DISPO_REF=v0.1.0`.
 
 ## Repository layout
 
 | File | Purpose |
 |---|---|
 | `server.js` | Dependency-free Node.js server: API, filtering, cache. |
+| `entrypoint.sh` | Docker launcher: fetches the release from Git, runs it, watches for new tags. |
 | `index.html` | Single page, no framework, no build step. |
 | `docker-compose.yml` | `node:20-alpine` container with automatic restart. |
 | `.env.example` | Configuration template. |

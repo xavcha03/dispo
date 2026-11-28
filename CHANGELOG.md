@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+### Added
+
+- Docker launcher (`entrypoint.sh`): the container fetches the newest release tag from GitHub on start and restarts on a new one (daily check). Pin a version with `DISPO_REF`.
+- `CONFIG_DIR` setting: the TMDB key now lives in a separate `config/` folder, outside the code.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added

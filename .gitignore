@@ -11,3 +11,6 @@ tmdb.key
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Local configuration folder (holds tmdb.key)
+/config/

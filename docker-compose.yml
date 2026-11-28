@@ -3,15 +3,21 @@ services:
     image: node:20-alpine
     container_name: dispo
     working_dir: /app
-    command: ["node", "server.js"]
+    # Installs git, then runs the launcher, which fetches the app from GitHub.
+    command: ["sh", "-c", "apk add --no-cache git >/dev/null && exec sh /entrypoint.sh"]
     environment:
       - PORT=8090
-      - TMDB_KEY_FILE=/app/tmdb.key
+      - TMDB_KEY_FILE=/config/tmdb.key
       - SEERR_URL=${SEERR_URL:-http://localhost:5055}
       - REGION=${REGION:-FR}
+      # "latest" follows the newest vX.Y.Z tag; set a tag (e.g. v0.1.0) to pin a version
+      - DISPO_REF=${DISPO_REF:-latest}
+      # Seconds between update checks in "latest" mode (0 disables them)
+      - DISPO_CHECK_INTERVAL=${DISPO_CHECK_INTERVAL:-86400}
     volumes:
-      # The project folder (code + tmdb.key) is mounted read-only
-      - .:/app:ro
+      - ./entrypoint.sh:/entrypoint.sh:ro
+      # Folder holding tmdb.key (never committed). Defaults to ./config
+      - ${CONFIG_DIR:-./config}:/config:ro
     ports:
       - "${HOST_PORT:-8090}:8090"
     restart: unless-stopped

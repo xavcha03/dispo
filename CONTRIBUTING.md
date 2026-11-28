@@ -32,6 +32,8 @@ Also test manually:
 2. the period selector updates both lists;
 3. without `tmdb.key`, the API answers `503` with a clear message.
 
+If you change `entrypoint.sh`, check it with `sh -n entrypoint.sh`, and test an update: point `DISPO_REPO` at a local bare repository, publish a new tag, and confirm the launcher stops and fetches it.
+
 ## Rules
 
 - **No secrets in the code or in the history.** No API keys, passwords, personal IP addresses or machine-specific paths. Use environment variables.
