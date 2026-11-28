@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nouveautés</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f1115; --card:#181b22; --txt:#e8eaf0; --mut:#8b90a0; --acc:#7c9cff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--txt); }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:20px 24px; border-bottom:1px solid #22262f; }
+  h1 { margin:0; font-size:22px; }
+  .sub { color:var(--mut); font-size:13px; }
+  select, button { background:var(--card); color:var(--txt); border:1px solid #2a2f3a; border-radius:8px; padding:8px 12px; font-size:14px; }
+  main { display:grid; grid-template-columns: 1fr; gap:24px; padding:24px; }
+  @media (min-width: 1000px) { main { grid-template-columns: 1fr 1fr; } }
+  h2 { font-size:17px; margin:0 0 12px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:14px; }
+  .card { background:var(--card); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; text-decoration:none; color:inherit; border:1px solid #20242d; }
+  .card:hover { border-color:var(--acc); }
+  .poster { aspect-ratio: 2/3; background:#222631; display:flex; align-items:center; justify-content:center; color:var(--mut); font-size:12px; }
+  .poster img { width:100%; height:100%; object-fit:cover; display:block; }
+  .meta { padding:10px; display:flex; flex-direction:column; gap:4px; }
+  .title { font-size:14px; font-weight:600; line-height:1.25; }
+  .info { font-size:12px; color:var(--mut); }
+  .msg { color:#ffb4b4; padding:16px 24px; }
+  .empty { color:var(--mut); font-size:14px; }
+  .plat { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+  .chip { display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--txt); background:#222631; border-radius:6px; padding:2px 6px; }
+  .chip img { width:16px; height:16px; border-radius:4px; }
+  .chip em { font-style:normal; color:var(--mut); font-size:10px; }
+  .chip.alt { background:transparent; border:1px dashed #3a4050; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Nouveautés</h1>
+    <div class="sub" id="period"></div>
+  </div>
+  <label class="sub">Période
+    <select id="days">
+      <option value="7">7 derniers jours</option>
+      <option value="30" selected>30 derniers jours</option>
+      <option value="90">90 derniers jours</option>
+    </select>
+  </label>
+</header>
+<div id="error" class="msg" hidden></div>
+<main>
+  <section>
+    <h2>Films sortis</h2>
+    <div id="movies" class="grid"></div>
+  </section>
+  <section>
+    <h2>Séries nouvelles</h2>
+    <div id="series" class="grid"></div>
+  </section>
+</main>
+<script>
+  const daysSel = document.getElementById('days');
+  const errBox = document.getElementById('error');
+
+  function card(item) {
+    const a = document.createElement('a');
+    a.className = 'card';
+    a.href = item.requestUrl;
+    a.target = '_blank';
+    a.rel = 'noopener';
+
+    const poster = document.createElement('div');
+    poster.className = 'poster';
+    if (item.poster) {
+      const img = document.createElement('img');
+      img.loading = 'lazy';
+      img.alt = '';
+      img.src = item.poster;
+      poster.appendChild(img);
+    } else {
+      poster.textContent = 'Pas d’affiche';
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const t = document.createElement('div');
+    t.className = 'title';
+    t.textContent = item.title || item.originalTitle || '—';
+    const info = document.createElement('div');
+    info.className = 'info';
+    const parts = [];
+    if (item.date) parts.push(item.date.split('-').reverse().join('/'));
+    if (item.rating) parts.push('★ ' + item.rating.toFixed(1));
+    info.textContent = parts.join(' · ');
+
+    const plat = document.createElement('div');
+    plat.className = 'plat';
+    for (const p of item.providers || []) {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      if (p.logo) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = p.logo;
+        chip.appendChild(img);
+      }
+      chip.append(document.createTextNode(p.name));
+      if (p.type !== 'flatrate') chip.classList.add('alt');
+      const tag = document.createElement('em');
+      tag.textContent = p.label;
+      chip.appendChild(tag);
+      plat.appendChild(chip);
+    }
+
+    meta.append(t, info, plat);
+    a.append(poster, meta);
+    return a;
+  }
+
+  function fill(id, items) {
+    const box = document.getElementById(id);
+    box.replaceChildren();
+    if (!items.length) {
+      const e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = 'Rien sur cette période.';
+      box.appendChild(e);
+      return;
+    }
+    box.append(...items.map(card));
+  }
+
+  async function load() {
+    errBox.hidden = true;
+    const days = daysSel.value;
+    try {
+      const res = await fetch('/api/releases?days=' + days);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erreur ' + res.status);
+      document.getElementById('period').textContent =
+        'Du ' + data.from.split('-').reverse().join('/') + ' au ' + data.to.split('-').reverse().join('/') + ' · région ' + data.region;
+      fill('movies', data.movies);
+      fill('series', data.series);
+    } catch (e) {
+      errBox.textContent = e.message;
+      errBox.hidden = false;
+    }
+  }
+
+  daysSel.addEventListener('change', load);
+  load();
+</script>
+</body>
+</html>

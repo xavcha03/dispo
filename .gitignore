@@ -1,0 +1,13 @@
+# Secrets : ne jamais versionner
+tmdb.key
+.env
+*.key
+
+# Journaux et fichiers temporaires
+*.log
+*.tmp
+
+# Dépendances et système
+node_modules/
+.DS_Store
+Thumbs.db

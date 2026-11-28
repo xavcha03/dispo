@@ -1,0 +1,17 @@
+services:
+  nouveautes:
+    image: node:20-alpine
+    container_name: nouveautes
+    working_dir: /app
+    command: ["node", "server.js"]
+    environment:
+      - PORT=8090
+      - TMDB_KEY_FILE=/app/tmdb.key
+      - SEERR_URL=${SEERR_URL:-http://localhost:5055}
+      - REGION=${REGION:-FR}
+    volumes:
+      # Le dossier du projet (code + tmdb.key) est monté en lecture seule
+      - .:/app:ro
+    ports:
+      - "${HOST_PORT:-8090}:8090"
+    restart: unless-stopped
