@@ -1,102 +1,102 @@
-# Dispo — nouveautés films & séries
+# Dispo — new releases you can actually watch
 
-Une page auto-hébergée qui affiche les **films et séries sortis récemment et disponibles dans ton pays** : sur une plateforme d'abonnement, en location ou à l'achat. Chaque titre indique où le voir et ouvre la page de demande dans [Seerr](https://github.com/seerr-team/seerr).
+A self-hosted page listing movies and series released recently that are **available in your country**: on a subscription platform, to rent, or to buy. Each title shows where to watch it and links to its request page in [Seerr](https://github.com/seerr-team/seerr).
 
-Les films encore uniquement au cinéma n'apparaissent pas : ils ne seraient pas accessibles.
+Movies that are still only in cinemas are not listed, because you cannot watch them yet.
 
-> Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.
+> This product uses the TMDB API but is not endorsed or certified by TMDB.
 
-## Fonctionnalités
+## Features
 
-- Films et séries des 7, 30 ou 90 derniers jours
-- Filtre : abonnement, location ou achat, avec le nom et le logo de chaque plateforme
-- Lien direct vers la demande dans Seerr
-- Aucune dépendance npm : Docker, ou Node.js 20+ suffisent
-- Clé API jamais exposée au navigateur
+- Movies and series from the last 7, 30 or 90 days
+- Availability by subscription, rent or buy, with each platform's name and logo
+- Direct link to the request page in Seerr
+- No npm dependencies: Docker, or Node.js 20+, is enough
+- The TMDB API key is never exposed to the browser
 
-## Démarrage rapide
+## Quick start
 
-Tu as besoin d'une [clé API TMDB](#obtenir-une-clé-tmdb) et de Node.js 20+ ou de Docker.
+You need a [TMDB API key](#getting-a-tmdb-key) and either Docker or Node.js 20+.
 
 ```bash
 git clone https://github.com/xavcha03/dispo.git
 cd dispo
-echo "TA_CLE_TMDB_V3" > tmdb.key     # ignoré par Git
-cp .env.example .env                 # puis adapte SEERR_URL si besoin
-docker compose up -d                 # ou : node server.js
+echo "YOUR_TMDB_V3_KEY" > tmdb.key   # ignored by Git
+cp .env.example .env                 # then adjust SEERR_URL if needed
+docker compose up -d                 # or: node server.js
 ```
 
-Ouvre ensuite `http://localhost:8090`.
+Then open `http://localhost:8090`.
 
-## Obtenir une clé TMDB
+## Getting a TMDB key
 
-1. Crée un compte gratuit sur [themoviedb.org](https://www.themoviedb.org/).
-2. Va dans **Paramètres → API** et demande une clé pour un usage personnel.
-3. Utilise la **clé API (v3)**, et non le jeton de lecture v4.
+1. Create a free account at [themoviedb.org](https://www.themoviedb.org/).
+2. Go to **Settings → API** and request a key for personal use.
+3. Use the **API Key (v3)**, not the v4 read access token.
 
 ## Configuration
 
-| Variable | Défaut | Rôle |
+| Variable | Default | Purpose |
 |---|---|---|
-| `TMDB_KEY_FILE` | `./tmdb.key` | Fichier contenant la clé API v3. |
-| `TMDB_API_KEY` | (vide) | Alternative à `TMDB_KEY_FILE`. Prioritaire si définie. |
-| `SEERR_URL` | `http://localhost:5055` | Adresse de ton Seerr, pour les liens « Demander ». |
-| `REGION` | `FR` | Code pays ISO 3166-1 : dates de sortie et plateformes. |
-| `PORT` | `8090` | Port d'écoute du serveur dans le conteneur. |
-| `HOST_PORT` | `8090` | Port publié sur la machine (Docker uniquement). |
+| `TMDB_KEY_FILE` | `./tmdb.key` | File containing the v3 API key. |
+| `TMDB_API_KEY` | (empty) | Alternative to `TMDB_KEY_FILE`. Takes precedence when set. |
+| `SEERR_URL` | `http://localhost:5055` | Address of your Seerr instance, for the "Request" links. |
+| `REGION` | `FR` | ISO 3166-1 country code: release dates and platforms. |
+| `PORT` | `8090` | Listening port of the server inside the container. |
+| `HOST_PORT` | `8090` | Port published on the host (Docker only). |
 
-Pour changer de pays, mets par exemple `REGION=BE` ou `REGION=CA`. Les plateformes affichées dépendent alors de ce pays.
+To change country, set for example `REGION=BE` or `REGION=CA`. The platforms shown then follow that country.
 
-## Utilisation
+## Usage
 
-Interface : `http://<adresse-de-ta-machine>:8090`. Le sélecteur change la période.
+Web page: `http://<your-machine-address>:8090`. The selector changes the period.
 
-API, utilisable par d'autres outils :
+API, usable by other tools:
 
 ```
 GET /api/releases?days=30
 ```
 
-`days` va de 1 à 90 (défaut 30). La réponse contient `movies` et `series`, chacun avec `title`, `date`, `rating`, `poster`, `requestUrl` et `providers` (nom, type `flatrate` / `rent` / `buy`, logo).
+`days` ranges from 1 to 90 (default 30). The response contains `movies` and `series`, each item with `title`, `date`, `rating`, `poster`, `requestUrl` and `providers` (name, type `flatrate` / `rent` / `buy`, logo).
 
-Codes d'erreur : `503` si la clé TMDB manque, `502` si TMDB est injoignable, `404` pour une route inconnue.
+Error codes: `503` if the TMDB key is missing, `502` if TMDB is unreachable, `404` for an unknown route.
 
-## Fonctionnement
+## How it works
 
-1. Interroge TMDB `discover/movie` (date de sortie dans la région) et `discover/tv` (première diffusion).
-2. Pour chaque titre, lit `watch/providers` pour la région.
-3. Ne garde que les titres disponibles en abonnement, location ou achat.
-4. Met en cache 1 h les listes et 6 h les plateformes, en mémoire.
+1. Queries TMDB `discover/movie` (release date in the region) and `discover/tv` (first air date).
+2. For each title, reads `watch/providers` for the region.
+3. Keeps only titles available by subscription, rent or buy.
+4. Caches lists for 1 hour and platforms for 6 hours, in memory.
 
-## Déploiement
+## Deployment
 
-- **Docker sur Linux, macOS ou Windows** : `docker compose up -d`.
-- **NAS Synology avec Container Manager** : voir [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
-- **Sans Docker** : `node server.js` avec Node.js 20+.
+- **Docker on Linux, macOS or Windows**: `docker compose up -d`.
+- **Synology NAS with Container Manager**: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- **Without Docker**: `node server.js` with Node.js 20+.
 
-## Structure du dépôt
+## Repository layout
 
-| Fichier | Rôle |
+| File | Purpose |
 |---|---|
-| `server.js` | Serveur Node.js sans dépendances : API, filtre, cache. |
-| `index.html` | Page unique, sans framework ni étape de build. |
-| `docker-compose.yml` | Conteneur `node:20-alpine` avec redémarrage automatique. |
-| `.env.example` | Modèle de configuration. |
-| `docs/DEPLOIEMENT.md` | Guide de déploiement sur NAS Synology. |
-| `CONTRIBUTING.md` | Comment contribuer. |
-| `SECURITY.md` | Signaler une faille. |
-| `CHANGELOG.md` | Historique des versions. |
+| `server.js` | Dependency-free Node.js server: API, filtering, cache. |
+| `index.html` | Single page, no framework, no build step. |
+| `docker-compose.yml` | `node:20-alpine` container with automatic restart. |
+| `.env.example` | Configuration template. |
+| `docs/DEPLOYMENT.md` | Synology NAS deployment guide. |
+| `CONTRIBUTING.md` | How to contribute. |
+| `SECURITY.md` | How to report a vulnerability. |
+| `CHANGELOG.md` | Version history. |
 
-## Limites connues
+## Known limitations
 
-- Les disponibilités viennent des données de TMDB. Une plateforme absente de TMDB n'apparaît pas, et les données peuvent avoir quelques jours de retard.
-- Une même plateforme peut apparaître deux fois (par exemple « Netflix » et « Netflix Standard with Ads »).
-- Pas d'authentification : à exposer uniquement sur un réseau de confiance.
+- Availability comes from TMDB data. A platform missing from TMDB will not appear, and the data can lag by a few days.
+- The same platform can appear twice (for example "Netflix" and "Netflix Standard with Ads").
+- No authentication: run it only on a trusted network.
 
-## Contribuer
+## Contributing
 
-Les contributions sont bienvenues. Lis [CONTRIBUTING.md](CONTRIBUTING.md) avant d'ouvrir une demande.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
-## Licence
+## License
 
-[MIT](LICENSE). Les données et logos de plateformes restent la propriété de leurs auteurs. Les données de films et séries proviennent de TMDB.
+[MIT](LICENSE). Platform logos and data remain the property of their owners. Movie and series data comes from TMDB.

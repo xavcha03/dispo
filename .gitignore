@@ -1,13 +1,13 @@
-# Secrets : ne jamais versionner
+# Secrets: never commit these
 tmdb.key
 .env
 *.key
 
-# Journaux et fichiers temporaires
+# Logs and temporary files
 *.log
 *.tmp
 
-# Dépendances et système
+# Dependencies and OS files
 node_modules/
 .DS_Store
 Thumbs.db

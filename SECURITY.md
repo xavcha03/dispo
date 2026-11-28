@@ -1,28 +1,28 @@
-# Politique de sécurité
+# Security policy
 
-## Signaler une faille
+## Reporting a vulnerability
 
-Ne publie pas une faille dans une issue publique. Utilise le signalement privé de GitHub : onglet **Security → Report a vulnerability** du dépôt.
+Do not report vulnerabilities in a public issue. Use GitHub's private reporting: **Security → Report a vulnerability** on the repository.
 
-Décris :
+Describe:
 
-- le comportement observé et l'impact ;
-- les étapes pour le reproduire ;
-- la version concernée (commit ou tag).
+- the observed behaviour and its impact;
+- the steps to reproduce it;
+- the affected version (commit or tag).
 
-Une correction publiée est mentionnée dans le `CHANGELOG.md`.
+Fixes that are published are listed in `CHANGELOG.md`.
 
-## Périmètre
+## Scope
 
-Le projet n'a pas d'authentification : il est destiné à un réseau local de confiance. Ne l'expose pas directement sur internet. Un accès distant doit passer par un VPN ou un reverse proxy avec authentification.
+The project has no authentication. It is meant for a trusted local network. Do not expose it directly to the internet. Remote access should go through a VPN or a reverse proxy with authentication.
 
-Sont particulièrement sensibles :
+Especially sensitive:
 
-- la clé API TMDB, lue côté serveur et jamais renvoyée au navigateur ;
-- toute route qui exposerait le contenu du fichier de clé.
+- the TMDB API key, read on the server and never sent to the browser;
+- any route that would expose the content of the key file.
 
-## Bonnes pratiques pour les utilisateurs
+## Good practices for users
 
-- Restreins les droits de `tmdb.key` (`chmod 600`).
-- Ne commite jamais `tmdb.key` ni `.env`.
-- Si une clé a pu être exposée, révoque-la sur TMDB et crée-en une nouvelle.
+- Restrict the permissions of `tmdb.key` (`chmod 600`).
+- Never commit `tmdb.key` or `.env`.
+- If a key may have been exposed, revoke it on TMDB and create a new one.

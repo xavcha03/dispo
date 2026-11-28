@@ -1,52 +1,52 @@
-# Contribuer
+# Contributing
 
-Merci de ton intérêt. Ce projet vise à rester simple : un serveur Node.js sans dépendances et une page HTML sans framework.
+Thanks for your interest. Dispo aims to stay simple: a Node.js server with no dependencies and a plain HTML page with no framework.
 
-## Avant de commencer
+## Before you start
 
-- Ouvre une **issue** pour discuter d'un changement important avant de coder.
-- Vérifie qu'une issue ou une demande de fusion similaire n'existe pas déjà.
+- Open an **issue** to discuss any significant change before writing code.
+- Check that a similar issue or pull request does not already exist.
 
-## Mettre en place l'environnement
+## Set up a development environment
 
-Prérequis : Node.js 20 ou plus récent. Docker est optionnel.
+Requirements: Node.js 20 or newer. Docker is optional.
 
 ```bash
 git clone https://github.com/xavcha03/dispo.git
 cd dispo
-echo "TA_CLE_TMDB_V3" > tmdb.key
+echo "YOUR_TMDB_V3_KEY" > tmdb.key
 node server.js
 ```
 
-Il n'y a pas d'étape d'installation (`npm install` n'est pas nécessaire, aucune dépendance).
+There is no install step (`npm install` is not needed, there are no dependencies).
 
-## Vérifier avant de proposer une modification
+## Check your change before proposing it
 
 ```bash
-node --check server.js        # syntaxe du serveur
+node --check server.js        # syntax check
 ```
 
-Teste aussi à la main :
+Also test manually:
 
-1. la page charge sans erreur dans la console du navigateur ;
-2. le sélecteur de période met à jour les deux listes ;
-3. sans `tmdb.key`, l'API répond `503` avec un message clair.
+1. the page loads without errors in the browser console;
+2. the period selector updates both lists;
+3. without `tmdb.key`, the API answers `503` with a clear message.
 
-## Règles
+## Rules
 
-- **Aucun secret dans le code ni dans l'historique.** Pas de clé API, pas de mot de passe, pas d'adresse IP personnelle, pas de chemin propre à ta machine. Utilise les variables d'environnement.
-- **Pas de dépendance npm** sans discussion préalable.
-- **Reste compatible avec Node 20** et les navigateurs récents.
-- **La documentation suit le code** : si tu changes une variable, une route ou un comportement, mets à jour `README.md`, `.env.example` et `docs/DEPLOIEMENT.md` dans le même commit.
-- **Messages de commit** au format `type: description` (par exemple `feat: filtre par genre`, `fix: date vide pour les séries`, `docs: précise la région`).
+- **No secrets in the code or in the history.** No API keys, passwords, personal IP addresses or machine-specific paths. Use environment variables.
+- **No npm dependencies** without prior discussion.
+- **Stay compatible with Node 20** and recent browsers.
+- **Documentation follows the code.** If you change a variable, a route or a behaviour, update `README.md`, `.env.example` and `docs/DEPLOYMENT.md` in the same commit.
+- **Commit messages** use the `type: description` format (for example `feat: filter by genre`, `fix: empty date for series`, `docs: clarify region setting`).
 
-## Proposer une demande de fusion
+## Propose a pull request
 
-1. Crée une branche à partir de `main` : `git checkout -b feat/ma-fonctionnalite`.
-2. Fais des commits petits et clairs.
-3. Ouvre la demande de fusion en décrivant le problème résolu et comment le tester.
-4. Mets à jour `CHANGELOG.md` dans la section « Non publié ».
+1. Create a branch from `main`: `git checkout -b feat/my-feature`.
+2. Make small, clear commits.
+3. Open the pull request describing the problem solved and how to test it.
+4. Update `CHANGELOG.md` under "Unreleased".
 
-## Code de conduite
+## Code of conduct
 
-Reste respectueux et constructif dans les discussions.
+Be respectful and constructive in discussions.

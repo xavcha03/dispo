@@ -1,20 +1,20 @@
 # Changelog
 
-Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les versions suivent [SemVer](https://semver.org/lang/fr/).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/).
 
-## [Non publié]
+## [Unreleased]
 
 ## [0.1.0] - 2026-11-28
 
-### Ajouté
+### Added
 
-- API `GET /api/releases?days=N` : films et séries sortis sur les N derniers jours (1 à 90).
-- Filtre sur les titres disponibles dans la région (abonnement, location ou achat).
-- Page à deux colonnes avec affiches, notes, dates et plateformes (logo et type).
-- Lien « Demander » vers Seerr pour chaque titre.
-- Cache en mémoire : 1 h pour les listes, 6 h pour les plateformes.
-- `docker-compose.yml` avec redémarrage automatique, et configuration par `.env`.
-- Documentation : README, guide de déploiement NAS, contribution, sécurité.
+- API `GET /api/releases?days=N`: movies and series released in the last N days (1 to 90).
+- Filter keeping only titles available in the region (subscription, rent or buy).
+- Two-column page with posters, ratings, dates and platforms (logo and type).
+- "Request" link to Seerr for each title.
+- In-memory cache: 1 hour for the lists, 6 hours for the platforms.
+- `docker-compose.yml` with automatic restart, configured through `.env`.
+- Documentation: README, Synology NAS deployment guide, contributing, security policy.
 
-[Non publié]: https://github.com/xavcha03/dispo/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/xavcha03/dispo/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/xavcha03/dispo/releases/tag/v0.1.0

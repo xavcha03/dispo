@@ -1,11 +1,12 @@
-// Nouveautés films & séries — serveur minimal (Node 20+, sans dépendances).
-// Interroge TMDB côté serveur : la clé API n'est jamais envoyée au navigateur.
+// Dispo — minimal server (Node 20+, no dependencies).
+// Queries TMDB on the server side, so the API key is never sent to the browser.
 //
-// Config (variables d'environnement) :
-//   TMDB_KEY_FILE  chemin d'un fichier contenant la clé API TMDB (défaut : ./tmdb.key)
-//   SEERR_URL      adresse de Seerr pour les liens de demande (défaut : http://localhost:5055)
-//   REGION         région TMDB (défaut : FR)
-//   PORT           port d'écoute (défaut : 8090)
+// Configuration (environment variables):
+//   TMDB_API_KEY   TMDB API key (v3). Takes precedence over TMDB_KEY_FILE.
+//   TMDB_KEY_FILE  path to a file containing the TMDB API key (default: ./tmdb.key)
+//   SEERR_URL      Seerr address used for the "Request" links (default: http://localhost:5055)
+//   REGION         TMDB region code (default: FR)
+//   PORT           listening port (default: 8090)
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -18,10 +19,11 @@ const PORT = Number(process.env.PORT || 8090);
 const SEERR_URL = (process.env.SEERR_URL || 'http://localhost:5055').replace(/\/$/, '');
 const REGION = process.env.REGION || 'FR';
 const KEY_FILE = process.env.TMDB_KEY_FILE || join(here, 'tmdb.key');
-const CACHE_MS = 60 * 60 * 1000; // 1 h
+const CACHE_MS = 60 * 60 * 1000; // 1 hour
+const PROVIDER_CACHE_MS = 6 * 60 * 60 * 1000; // 6 hours
 const IMG = 'https://image.tmdb.org/t/p/w342';
 
-const cache = new Map(); // clé → { at, data }
+const cache = new Map(); // days → { at, data }
 
 async function readKey() {
   if (process.env.TMDB_API_KEY) return process.env.TMDB_API_KEY.trim();
@@ -44,7 +46,7 @@ async function tmdb(path, params, key) {
   url.searchParams.set('api_key', key);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error(`TMDB ${res.status} sur ${path}`);
+  if (!res.ok) throw new Error(`TMDB ${res.status} on ${path}`);
   return res.json();
 }
 
@@ -64,19 +66,20 @@ function shape(item, kind) {
   };
 }
 
-// Plateformes en France pour un titre : abonnement, location, achat. Cache 6 h.
-const provCache = new Map();
-const TYPES = { flatrate: 'Abonnement', rent: 'Location', buy: 'Achat' };
-async function frProviders(kind, id, key) {
+// Platforms available in the region for a title: subscription, rent, buy. Cached.
+const providerCache = new Map();
+const TYPES = { flatrate: 'Subscription', rent: 'Rent', buy: 'Buy' };
+
+async function regionProviders(kind, id, key) {
   const k = `${kind}:${id}`;
-  const hit = provCache.get(k);
-  if (hit && Date.now() - hit.at < 6 * 60 * 60 * 1000) return hit.data;
+  const hit = providerCache.get(k);
+  if (hit && Date.now() - hit.at < PROVIDER_CACHE_MS) return hit.data;
   let data = [];
   try {
     const j = await tmdb(`/${kind}/${id}/watch/providers`, {}, key);
-    const fr = j.results?.[REGION] || {};
+    const region = j.results?.[REGION] || {};
     for (const t of Object.keys(TYPES)) {
-      for (const p of fr[t] || []) {
+      for (const p of region[t] || []) {
         if (data.some((d) => d.name === p.provider_name && d.type === t)) continue;
         data.push({
           name: p.provider_name,
@@ -89,14 +92,14 @@ async function frProviders(kind, id, key) {
   } catch {
     data = [];
   }
-  provCache.set(k, { at: Date.now(), data });
+  providerCache.set(k, { at: Date.now(), data });
   return data;
 }
 
-// Ne garde que les titres disponibles en France (abonnement, location ou achat).
-async function onStreaming(list, kind, key) {
+// Keep only titles available in the region (subscription, rent or buy).
+async function available(list, kind, key) {
   const enriched = await Promise.all(
-    list.map(async (x) => ({ ...x, providers: await frProviders(kind, x.id, key) })),
+    list.map(async (x) => ({ ...x, providers: await regionProviders(kind, x.id, key) })),
   );
   return enriched.filter((x) => x.providers.length > 0).slice(0, 40);
 }
@@ -105,10 +108,9 @@ async function releases(days, key) {
   const from = isoDate(daysAgo(days));
   const to = isoDate(new Date());
   const common = {
-    language: 'fr-FR',
+    language: 'en-US',
     sort_by: 'popularity.desc',
     include_adult: false,
-    'vote_count.gte': 0,
   };
   const [movies, tv] = await Promise.all([
     tmdb('/discover/movie', {
@@ -127,8 +129,8 @@ async function releases(days, key) {
     from,
     to,
     region: REGION,
-    movies: await onStreaming(movies.results.slice(0, 60).map((i) => shape(i, 'movie')), 'movie', key),
-    series: await onStreaming(tv.results.slice(0, 60).map((i) => shape(i, 'tv')), 'tv', key),
+    movies: await available(movies.results.slice(0, 60).map((i) => shape(i, 'movie')), 'movie', key),
+    series: await available(tv.results.slice(0, 60).map((i) => shape(i, 'tv')), 'tv', key),
   };
 }
 
@@ -140,7 +142,7 @@ function send(res, status, body, type = 'application/json; charset=utf-8') {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
 
-  if (req.method !== 'GET') return send(res, 405, { error: 'méthode non autorisée' });
+  if (req.method !== 'GET') return send(res, 405, { error: 'method not allowed' });
 
   if (url.pathname === '/') {
     const html = await readFile(join(here, 'index.html'), 'utf8');
@@ -151,25 +153,24 @@ const server = createServer(async (req, res) => {
     const key = await readKey();
     if (!key) {
       return send(res, 503, {
-        error: 'clé TMDB manquante : crée le fichier tmdb.key (ou définis TMDB_API_KEY)',
+        error: 'TMDB API key missing: create a tmdb.key file or set TMDB_API_KEY',
       });
     }
     const days = Math.min(90, Math.max(1, Number(url.searchParams.get('days')) || 30));
-    const cacheKey = `${days}`;
-    const hit = cache.get(cacheKey);
+    const hit = cache.get(String(days));
     if (hit && Date.now() - hit.at < CACHE_MS) return send(res, 200, hit.data);
     try {
       const data = await releases(days, key);
-      cache.set(cacheKey, { at: Date.now(), data });
+      cache.set(String(days), { at: Date.now(), data });
       return send(res, 200, data);
     } catch (err) {
-      return send(res, 502, { error: `TMDB indisponible : ${err.message}` });
+      return send(res, 502, { error: `TMDB unavailable: ${err.message}` });
     }
   }
 
-  send(res, 404, { error: 'introuvable' });
+  send(res, 404, { error: 'not found' });
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Nouveautés sur http://0.0.0.0:${PORT}`);
+  console.log(`Dispo listening on http://0.0.0.0:${PORT}`);
 });
