@@ -19,7 +19,7 @@ Les films encore uniquement au cinéma n'apparaissent pas : ils ne seraient pas 
 Tu as besoin d'une [clé API TMDB](#obtenir-une-clé-tmdb) et de Node.js 20+ ou de Docker.
 
 ```bash
-git clone https://github.com/<organisation>/dispo.git
+git clone https://github.com/xavcha03/dispo.git
 cd dispo
 echo "TA_CLE_TMDB_V3" > tmdb.key     # ignoré par Git
 cp .env.example .env                 # puis adapte SEERR_URL si besoin

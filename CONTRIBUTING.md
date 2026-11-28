@@ -12,7 +12,7 @@ Merci de ton intérêt. Ce projet vise à rester simple : un serveur Node.js san
 Prérequis : Node.js 20 ou plus récent. Docker est optionnel.
 
 ```bash
-git clone https://github.com/<organisation>/dispo.git
+git clone https://github.com/xavcha03/dispo.git
 cd dispo
 echo "TA_CLE_TMDB_V3" > tmdb.key
 node server.js

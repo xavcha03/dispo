@@ -16,5 +16,5 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les ver
 - `docker-compose.yml` avec redémarrage automatique, et configuration par `.env`.
 - Documentation : README, guide de déploiement NAS, contribution, sécurité.
 
-[Non publié]: https://github.com/<organisation>/dispo/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/<organisation>/dispo/releases/tag/v0.1.0
+[Non publié]: https://github.com/xavcha03/dispo/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/xavcha03/dispo/releases/tag/v0.1.0
