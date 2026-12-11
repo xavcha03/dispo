@@ -108,16 +108,25 @@ async function releases(days, key) {
   const from = isoDate(daysAgo(days));
   const to = isoDate(new Date());
   const common = {
-    language: 'en-US',
+    language: 'fr-FR',
     sort_by: 'popularity.desc',
     include_adult: false,
   };
-  const [movies, tv] = await Promise.all([
+  const [cinema, homeVideo, tv] = await Promise.all([
+    // Theatrical release in the period.
     tmdb('/discover/movie', {
       ...common,
       region: REGION,
       'primary_release_date.gte': from,
       'primary_release_date.lte': to,
+    }, key),
+    // Digital (4) or physical DVD/Blu-ray (5) release in the period, in the region.
+    tmdb('/discover/movie', {
+      ...common,
+      region: REGION,
+      with_release_type: '4|5',
+      'release_date.gte': from,
+      'release_date.lte': to,
     }, key),
     tmdb('/discover/tv', {
       ...common,
@@ -125,11 +134,17 @@ async function releases(days, key) {
       'first_air_date.lte': to,
     }, key),
   ]);
+  const seen = new Set();
+  const movieResults = [...cinema.results, ...homeVideo.results].filter((i) => {
+    if (seen.has(i.id)) return false;
+    seen.add(i.id);
+    return true;
+  });
   return {
     from,
     to,
     region: REGION,
-    movies: await available(movies.results.slice(0, 60).map((i) => shape(i, 'movie')), 'movie', key),
+    movies: await available(movieResults.slice(0, 80).map((i) => shape(i, 'movie')), 'movie', key),
     series: await available(tv.results.slice(0, 60).map((i) => shape(i, 'tv')), 'tv', key),
   };
 }
